@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acompanhamento de Materiais Críticos 2026</title>
+    <!-- Tailwind CSS para estilização rápida e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para ícones corporativos modernos -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Estilos e animações customizados para o painel */
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #030712; /* Slate 950 */
+            color: #f3f4f6;
+        }
+
+        /* Efeito de pulso para itens em Ruptura (Crítico Máximo) */
+        @keyframes pulse-red {
+            0%, 100% {
+                box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+                background-color: rgba(239, 68, 68, 0.15);
+                border-color: rgba(239, 68, 68, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 30px rgba(239, 68, 68, 0.85);
+                background-color: rgba(239, 68, 68, 0.35);
+                border-color: rgba(239, 68, 68, 1);
+            }
+        }
+        .glow-ruptura-badge {
+            animation: pulse-red 2s infinite ease-in-out;
+        }
+
+        /* Efeito de pulso para itens em Ruptura Iminente (Alerta Crítico Intermediário) */
+        @keyframes pulse-orange {
+            0%, 100% {
+                box-shadow: 0 0 12px rgba(249, 115, 22, 0.3);
+                background-color: rgba(249, 115, 22, 0.12);
+                border-color: rgba(249, 115, 22, 0.6);
+            }
+            50% {
+                box-shadow: 0 0 24px rgba(249, 115, 22, 0.7);
+                background-color: rgba(249, 115, 22, 0.28);
+                border-color: rgba(249, 115, 22, 0.9);
+            }
+        }
+        .glow-iminente-badge {
+            animation: pulse-orange 2.2s infinite ease-in-out;
+        }
+
+        /* Efeito sutil para itens em Atenção */
+        @keyframes pulse-amber {
+            0%, 100% {
+                box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+                background-color: rgba(245, 158, 11, 0.08);
+                border-color: rgba(245, 158, 11, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
+                background-color: rgba(245, 158, 11, 0.18);
+                border-color: rgba(245, 158, 11, 0.8);
+            }
+        }
+        .glow-atencao-badge {
+            animation: pulse-amber 2.5s infinite ease-in-out;
+        }
+
+        /* Barra de rolagem customizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+
+        /* Esconder controles de formulário nativos no input de data */
+        color-scheme: dark;
+    </style>
+</head>
+<body class="min-h-screen overflow-x-hidden flex flex-col bg-slate-950 text-slate-100 transition-all duration-300">
+
+    <!-- CABEÇALHO DO SISTEMA -->
+    <header class="border-b border-slate-800 bg-slate-900/60 backdrop-blur-md sticky top-0 z-40 transition-all duration-300 px-6 py-4">
+        <div class="max-w-[1600px] mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <!-- Título e Logotipo -->
+            <div class="flex items-center gap-3">
+                <div class="h-10 w-10 rounded-lg bg-gradient-to-tr from-amber-500 to-rose-600 flex items-center justify-center shadow-lg shadow-rose-950/50">
+                    <i class="fa-solid fa-triangle-exclamation text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+                        Acompanhamento de Materiais Críticos 2026
+                    </h1>
+                    <p class="text-xs text-slate-400 font-medium">Dashboard de Monitoramento Industrial & Cadeia de Suprimentos</p>
+                </div>
+            </div>
+
+            <!-- Centro: Status de Exibição / Indicador de TV -->
+            <div id="tv-status-indicator" class="hidden flex items-center gap-3 bg-indigo-950/40 border border-indigo-800/60 px-4 py-1.5 rounded-full text-xs font-semibold text-indigo-300">
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+                </span>
+                MODO DASHBOARD TV ATIVO • AUTO-SCROLL MULTIPAINEL
+            </div>
+
+            <!-- Direita: Relógio de Alta Visibilidade e Botões de Ação -->
+            <div class="flex items-center gap-4 flex-wrap">
+                <!-- Relógio -->
+                <div class="bg-slate-950 border border-slate-800 rounded-lg px-4 py-1.5 flex items-center gap-3 shadow-inner">
+                    <i class="fa-regular fa-clock text-amber-500"></i>
+                    <span id="live-clock" class="font-mono text-sm font-bold tracking-wider text-slate-200">00:00:00</span>
+                    <span class="text-slate-600">|</span>
+                    <span id="live-date" class="text-xs font-medium text-slate-400">07/07/2026</span>
+                </div>
+
+                <!-- Botões principais de Controle -->
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleTvMode()" id="tv-btn" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 hover:text-white px-3.5 py-2 rounded-lg text-sm font-semibold border border-slate-700 flex items-center gap-2 shadow-sm transition-all duration-150" title="Visualização expandida para TVs corporativas">
+                        <i class="fa-solid fa-tv text-amber-500" id="tv-icon"></i>
+                        <span id="tv-btn-text">Modo TV</span>
+                    </button>
+                    <button onclick="openModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 shadow-lg shadow-emerald-950/40 transition-all duration-150">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Novo Registo</span>
+                    </button>
+                    <button onclick="toggleSettingsDropdown()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 p-2 rounded-lg border border-slate-700 relative" title="Configurações e Exportação">
+                        <i class="fa-solid fa-ellipsis-vertical text-sm"></i>
+                    </button>
+
+                    <!-- Dropdown de Ajustes Adicionais -->
+                    <div id="settings-dropdown" class="hidden absolute right-6 top-20 w-56 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl p-2 z-50">
+                        <button onclick="exportData()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-file-export text-indigo-400"></i> Exportar JSON
+                        </button>
+                        <button onclick="triggerImport()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-file-import text-teal-400"></i> Importar JSON
+                        </button>
+                        <button onclick="exportCSV()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-file-csv text-emerald-400"></i> Exportar para Excel/CSV
+                        </button>
+                        <div class="h-px bg-slate-800 my-1"></div>
+                        <button onclick="resetToDefaultData()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-red-950/40 text-red-400 hover:text-red-300 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-rotate-left"></i> Resetar para o Padrão PDF
+                        </button>
+                    </div>
+                    <input type="file" id="import-file-input" class="hidden" accept=".json" onchange="importData(event)">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ÁREA DE CONTEÚDO PRINCIPAL -->
+    <main class="flex-1 p-6 max-w-[1600px] w-full mx-auto flex flex-col gap-6 transition-all duration-500">
+
+        <!-- SESSÃO DE METRICAS (KPI CARDS COM ANÉIS E GAUGES DE PROGRESSO INLINE) -->
+        <section id="metrics-panel" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 transition-all duration-500">
+            
+            <!-- CARD 1: TOTAL DE ITENS MONITORADOS -->
+            <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 shadow-lg flex flex-col justify-between transition-all duration-300 group h-full">
+                <div class="flex items-center justify-between w-full">
+                    <div class="flex items-center gap-3">
+                        <div class="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center text-lg group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-boxes-stacked"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Total Monitorado</p>
+                            <p class="text-2xl font-extrabold text-white mt-0.5" id="kpi-total">0</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 w-full">
+                    <div class="flex justify-between items-center text-[10px] text-slate-400 mb-1">
+                        <span>Prontidão de Monitoramento</span>
+                        <span class="text-blue-400 font-bold">100%</span>
+                    </div>
+                    <div class="w-full bg-slate-800/80 rounded-full h-1.5 overflow-hidden">
+                        <div class="bg-blue-500 h-1.5 rounded-full" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 2: ITENS EM RUPTURA (ANEL DE PROGRESSO RED) -->
+            <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 hover:border-red-900/40 rounded-2xl p-4 shadow-lg flex items-center justify-between transition-all duration-300 group h-full relative overflow-hidden">
+                <div class="flex items-center justify-between w-full">
+                    <div class="flex items-center gap-3">
+                        <div class="h-10 w-10 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center text-lg group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-circle-xmark animate-pulse"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Em Ruptura</p>
+                            <p class="text-2xl font-extrabold text-red-500 mt-0.5" id="kpi-ruptura">0</p>
+                        </div>
+                    </div>
+                    <!-- Rosca de Progresso SVG -->
+                    <div class="relative flex items-center justify-center ml-2">
+                        <svg class="w-12 h-12 transform -rotate-90">
+                            <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3" class="text-slate-800" fill="transparent" />
+                            <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3" class="text-red-500 transition-all duration-500 ease-out" fill="transparent" stroke-dasharray="113" stroke-dashoffset="113" id="ruptura-circle" />
+                        </svg>
+                        <span class="absolute text-[9px] font-bold text-slate-300" id="ruptura-pct">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 3: RUPTURA IMINENTE (ANEL DE PROGRESSO ORANGE) -->
+            <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 hover:border-orange-900/45 rounded-2xl p-4 shadow-lg flex items-center justify-between transition-all duration-300 group h-full relative overflow-hidden">
+                <div class="flex items-center justify-between w-full">
+                    <div class="flex items-center gap-3">
+                        <div class="h-10 w-10 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center text-lg group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-triangle-exclamation text-orange-500 animate-pulse"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Ruptura Iminente</p>
+                            <p class="text-2xl font-extrabold text-orange-500 mt-0.5" id="kpi-iminente">0</p>
+                        </div>
+                    </div>
+                    <!-- Rosca de Progresso SVG -->
+                    <div class="relative flex items-center justify-center ml-2">
+                        <svg class="w-12 h-12 transform -rotate-90">
+                            <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3" class="text-slate-800" fill="transparent" />
+                            <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3" class="text-orange-500 transition-all duration-500 ease-out" fill="transparent" stroke-dasharray="113" stroke-dashoffset="113" id="iminente-circle" />
+                        </svg>
+                        <span class="absolute text-[9px] font-bold text-slate-300" id="iminente-pct">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 4: ITENS EM ATENÇÃO (ANEL DE PROGRESSO AMBER) -->
+            <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 hover:border-amber-900/40 rounded-2xl p-4 shadow-lg flex items-center justify-between transition-all duration-300 group h-full relative overflow-hidden">
+                <div class="flex items-center justify-between w-full">
+                    <div class="flex items-center gap-3">
+                        <div class="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-lg group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Em Atenção</p>
+                            <p class="text-2xl font-extrabold text-amber-500 mt-0.5" id="kpi-atencao">0</p>
+                        </div>
+                    </div>
+                    <!-- Rosca de Progresso SVG -->
+                    <div class="relative flex items-center justify-center ml-2">
+                        <svg class="w-12 h-12 transform -rotate-90">
+                            <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3" class="text-slate-800" fill="transparent" />
+                            <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3" class="text-amber-500 transition-all duration-500 ease-out" fill="transparent" stroke-dasharray="113" stroke-dashoffset="113" id="atencao-circle" />
+                        </svg>
+                        <span class="absolute text-[9px] font-bold text-slate-300" id="atencao-pct">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 5: PRINCIPAL FORNECEDOR CRÍTICO -->
+            <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 hover:border-indigo-900/40 rounded-2xl p-4 shadow-lg flex flex-col justify-between transition-all duration-300 group h-full">
+                <div class="flex items-center gap-3">
+                    <div class="h-10 w-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-lg group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-industry"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Maior Gargalo</p>
+                        <p class="text-base font-extrabold text-white mt-0.5 truncate" id="kpi-gargalo">Nenhum</p>
+                    </div>
+                </div>
+                <div class="mt-3 w-full">
+                    <div class="flex justify-between items-center text-[10px] text-slate-400 mb-1">
+                        <span id="kpi-gargalo-sub">0 pendências</span>
+                        <span class="text-indigo-400 font-bold" id="gargalo-pct">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-800/80 rounded-full h-1.5 overflow-hidden">
+                        <div class="bg-indigo-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%" id="gargalo-bar"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FILTROS E PESQUISAS -->
+        <section id="filters-panel" class="bg-slate-900/40 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row flex-wrap gap-4 items-center justify-between transition-all duration-500">
+            <!-- Barra de Busca Global -->
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <div class="relative w-full md:w-80">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                    </span>
+                    <input type="text" id="search-input" oninput="applyFiltersAndRender()" placeholder="Pesquisa geral (Código, Fornecedor ou Motivo)..." 
+                        class="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all">
+                </div>
+                <!-- Botão para ligar/desligar painel de filtros específicos de coluna -->
+                <button onclick="toggleColumnFiltersPanel()" id="btn-toggle-col-filters" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 flex items-center gap-2 transition whitespace-nowrap">
+                    <i class="fa-solid fa-filter-list"></i>
+                    <span>Filtros por Coluna</span>
+                    <span id="active-filters-count" class="hidden bg-indigo-600 text-white rounded-full px-1.5 py-0.5 text-[9px] font-bold">0</span>
+                </button>
+            </div>
+
+            <!-- Controles de TV / Scroll adicionais -->
+            <div class="flex items-center gap-3 flex-wrap w-full md:w-auto justify-end">
+                
+                <!-- SELETOR DE ORDENAÇÃO EXPLICITO (Sincronizado) -->
+                <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                    <i class="fa-solid fa-arrow-down-up-wide text-xs text-indigo-400"></i>
+                    <select id="sort-select" onchange="handleSortSelectChange(this.value)" class="bg-transparent border-none text-xs text-slate-300 focus:outline-none cursor-pointer">
+                        <option value="default">Ordenação Padrão</option>
+                        <option value="data-asc">Data Limite: Antiga primeiro</option>
+                        <option value="data-desc">Data Limite: Recente primeiro</option>
+                        <option value="item-asc">Item Código: Menor primeiro</option>
+                        <option value="item-desc">Item Código: Maior primeiro</option>
+                        <option value="fornecedor-asc">Fornecedor: A-Z</option>
+                        <option value="fornecedor-desc">Fornecedor: Z-A</option>
+                        <option value="situacao-asc">Prioridade: Máxima Primeiro</option>
+                        <option value="situacao-desc">Prioridade: Mínima Primeiro</option>
+                    </select>
+                </div>
+
+                <!-- Filtro Rápido de Situação -->
+                <select id="filter-situacao" onchange="syncAndApplyFilters('situacao', this.value)" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500">
+                    <option value="todos">Todas as Situações</option>
+                    <option value="Ruptura">Ruptura (Crítico Máximo)</option>
+                    <option value="Ruptura Iminente">Ruptura Iminente</option>
+                    <option value="Atenção">Atenção</option>
+                </select>
+
+                <!-- Filtro Rápido de Fornecedor -->
+                <select id="filter-fornecedor" onchange="syncAndApplyFilters('fornecedor', this.value)" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500">
+                    <option value="todos">Todos os Fornecedores</option>
+                    <!-- Preenchido dinamicamente via JS -->
+                </select>
+
+                <!-- Controles de Velocidade do Scroll da TV -->
+                <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5">
+                    <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Velocidade TV:</span>
+                    <button onclick="setTvSpeed('lento')" id="speed-lento" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400 hover:bg-slate-700 transition">Lento</button>
+                    <button onclick="setTvSpeed('medio')" id="speed-medio" class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-900/50 text-indigo-200 border border-indigo-700 transition">Médio</button>
+                    <button onclick="setTvSpeed('rapido')" id="speed-rapido" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400 hover:bg-slate-700 transition">Rápido</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTAINER DA TABELA COM SCROLL AUTOMÁTICO E FILTROS EMBUTIDOS -->
+        <section class="bg-slate-900/40 border border-slate-800 rounded-2xl shadow-xl overflow-hidden flex flex-col flex-1 relative min-h-[400px] transition-all duration-300">
+            <!-- Header Fixo da Tabela -->
+            <div class="bg-slate-900/80 border-b border-slate-800 px-6 py-4 flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-list-check text-indigo-400"></i> Quadro Detalhado de Pendências
+                </h2>
+                <div class="flex items-center gap-3">
+                    <button id="btn-clear-filters" onclick="clearAllFilters()" class="hidden text-xs text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1 transition">
+                        <i class="fa-solid fa-filter-circle-xmark"></i> Limpar Filtros
+                    </button>
+                    <div class="text-xs text-slate-400" id="item-count-display">
+                        Mostrando 0 de 0 registos
+                    </div>
+                </div>
+            </div>
+
+            <!-- Corpo de Rolagem da Tabela -->
+            <div id="table-scroll-container" class="overflow-y-auto flex-1 max-h-[calc(100vh-420px)] transition-all duration-300">
+                <table class="w-full text-left border-collapse">
+                    <thead class="sticky top-0 bg-slate-950 border-b border-slate-800 z-10 text-xs text-slate-400 uppercase font-semibold">
+                        <!-- Linha 1: Cabeçalhos com Suporte para Ordenação -->
+                        <tr class="divide-x divide-slate-900">
+                            <th onclick="sortBy('data')" class="px-4 py-3.5 w-[12%] cursor-pointer hover:bg-slate-900/60 hover:text-white transition select-none">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span>Data Limite</span>
+                                    <span id="sort-icon-data" class="text-slate-600"><i class="fa-solid fa-sort text-[10px]"></i></span>
+                                </div>
+                            </th>
+                            <th onclick="sortBy('item')" class="px-4 py-3.5 w-[12%] cursor-pointer hover:bg-slate-900/60 hover:text-white transition select-none">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span>Código Item</span>
+                                    <span id="sort-icon-item" class="text-slate-600"><i class="fa-solid fa-sort text-[10px]"></i></span>
+                                </div>
+                            </th>
+                            <th onclick="sortBy('fornecedor')" class="px-4 py-3.5 w-[15%] cursor-pointer hover:bg-slate-900/60 hover:text-white transition select-none">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span>Fornecedor</span>
+                                    <span id="sort-icon-fornecedor" class="text-slate-600"><i class="fa-solid fa-sort text-[10px]"></i></span>
+                                </div>
+                            </th>
+                            <th onclick="sortBy('situacao')" class="px-4 py-3.5 w-[18%] cursor-pointer hover:bg-slate-900/60 hover:text-white transition select-none text-center">
+                                <div class="flex items-center justify-center gap-1.5">
+                                    <span>Situação</span>
+                                    <span id="sort-icon-situacao" class="text-slate-600"><i class="fa-solid fa-sort text-[10px]"></i></span>
+                                </div>
+                            </th>
+                            <th onclick="sortBy('motivo')" class="px-4 py-3.5 w-[33%] cursor-pointer hover:bg-slate-900/60 hover:text-white transition select-none">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span>Motivo do Atraso</span>
+                                    <span id="sort-icon-motivo" class="text-slate-600"><i class="fa-solid fa-sort text-[10px]"></i></span>
+                                </div>
+                            </th>
+                            <th onclick="sortBy('redmine')" class="px-4 py-3.5 w-[10%] cursor-pointer hover:bg-slate-900/60 hover:text-white transition select-none text-center">
+                                <div class="flex items-center justify-center gap-1.5">
+                                    <span>Nº Redmine</span>
+                                    <span id="sort-icon-redmine" class="text-slate-600"><i class="fa-solid fa-sort text-[10px]"></i></span>
+                                </div>
+                            </th>
+                            <th class="px-4 py-3.5 w-[10%] text-right actions-column select-none">Ações</th>
+                        </tr>
+
+                        <!-- Linha 2: Inputs de Filtro Específico por Coluna (Expansível) -->
+                        <tr id="column-filter-row" class="hidden bg-slate-900/80 border-b border-slate-800 divide-x divide-slate-800/40">
+                            <!-- Filtro: Data -->
+                            <td class="p-2">
+                                <input type="text" id="col-filter-data" oninput="applyFiltersAndRender()" placeholder="Filtrar Data..." 
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 transition">
+                            </td>
+                            <!-- Filtro: Código Item -->
+                            <td class="p-2">
+                                <input type="text" id="col-filter-item" oninput="applyFiltersAndRender()" placeholder="Filtrar Código..." 
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 transition">
+                            </td>
+                            <!-- Filtro: Fornecedor -->
+                            <td class="p-2">
+                                <select id="col-filter-fornecedor" onchange="syncAndApplyFilters('col-fornecedor', this.value)" 
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                                    <option value="todos">Todos</option>
+                                    <!-- Preenchido dinamicamente via JS -->
+                                </select>
+                            </td>
+                            <!-- Filtro: Situação -->
+                            <td class="p-2">
+                                <select id="col-filter-situacao" onchange="syncAndApplyFilters('col-situacao', this.value)" 
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                                    <option value="todos">Todos</option>
+                                    <option value="Ruptura">Ruptura</option>
+                                    <option value="Ruptura Iminente">Ruptura Iminente</option>
+                                    <option value="Atenção">Atenção</option>
+                                </select>
+                            </td>
+                            <!-- Filtro: Motivo -->
+                            <td class="p-2">
+                                <input type="text" id="col-filter-motivo" oninput="applyFiltersAndRender()" placeholder="Filtrar Motivo..." 
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 transition">
+                            </td>
+                            <!-- Filtro: Redmine -->
+                            <td class="p-2">
+                                <input type="text" id="col-filter-redmine" oninput="applyFiltersAndRender()" placeholder="Filtrar ticket..." 
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 transition">
+                            </td>
+                            <td class="p-2 text-center actions-column">
+                                <button onclick="clearAllFilters()" class="text-slate-500 hover:text-rose-400 p-1 rounded transition" title="Limpar todos os filtros">
+                                    <i class="fa-solid fa-filter-circle-xmark text-sm"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </thead>
+                    <tbody id="materials-table-body" class="divide-y divide-slate-800/60 text-sm">
+                        <!-- Linhas geradas dinamicamente por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER DA LISTA / NOTIFICAÇÃO DO MODO TV -->
+    <footer class="bg-slate-950 border-t border-slate-900 px-6 py-3 text-center text-xs text-slate-500 flex flex-col sm:flex-row justify-between items-center max-w-[1600px] w-full mx-auto gap-2">
+        <p>© 2026 Controle Corporativo de Materiais Críticos. Todos os direitos reservados.</p>
+        <p class="flex items-center gap-1.5">
+            <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span> Conectado localmente • Prontidão de Sistema 100%
+        </p>
+    </footer>
+
+    <!-- MODAL PARA ADICIONAR / EDITAR ITENS (DESIGN MODERNO) -->
+    <div id="material-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-150">
+            <!-- Modal Header -->
+            <div class="border-b border-slate-800 px-6 py-4 flex items-center justify-between bg-slate-950/40">
+                <h3 id="modal-title" class="font-bold text-lg text-white flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-indigo-400"></i> Novo Registo Crítico
+                </h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white hover:bg-slate-800 p-1.5 rounded-lg transition-all">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form -->
+            <form id="material-form" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="edit-id">
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Campo: Data -->
+                    <div>
+                        <label for="form-data" class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Data de Ocorrência / Limite</label>
+                        <input type="text" id="form-data" required placeholder="Ex: 10/04/2026" 
+                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all">
+                    </div>
+                    <!-- Campo: Código do Item -->
+                    <div>
+                        <label for="form-item" class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Código do Item</label>
+                        <input type="text" id="form-item" required placeholder="Ex: 495015" 
+                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Campo: Fornecedor -->
+                    <div>
+                        <label for="form-fornecedor" class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Fornecedor</label>
+                        <input type="text" id="form-fornecedor" required placeholder="Ex: Future, Icape..." 
+                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all">
+                    </div>
+                    <!-- Campo: Situação (Status) -->
+                    <div>
+                        <label for="form-situacao" class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Situação / Status</label>
+                        <select id="form-situacao" required class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all text-slate-300">
+                            <option value="Ruptura Iminente">Ruptura Iminente (Alta Crise)</option>
+                            <option value="Atenção">Atenção (Médio Alerta)</option>
+                            <option value="Ruptura">Ruptura (Máximo Alerta)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Campo: Motivo -->
+                <div>
+                    <label for="form-motivo" class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Motivo / Causa Raiz do Atraso</label>
+                    <textarea id="form-motivo" required rows="3" placeholder="Insira o motivo do atraso e impacto das vendas especiais..." 
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all resize-none"></textarea>
+                </div>
+
+                <!-- Campo: Redmine Link / Número -->
+                <div>
+                    <label for="form-redmine" class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Nº Redmine (ID de Ticket)</label>
+                    <input type="text" id="form-redmine" placeholder="Ex: #61862" 
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all">
+                </div>
+
+                <!-- Form Ações -->
+                <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-800 hover:bg-slate-800 text-slate-300 text-sm font-semibold transition-all">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white text-sm font-semibold shadow-lg shadow-indigo-950/40 transition-all">
+                        Salvar Registo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MENSAGEM DO NOTIFICAÇÃO (TOAST) -->
+    <div id="toast" class="hidden fixed bottom-6 right-6 z-50 bg-slate-900 border border-slate-850 px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 max-w-sm transition-all duration-300 transform translate-y-10">
+        <div id="toast-icon" class="h-8 w-8 rounded-lg flex items-center justify-center text-lg"></div>
+        <div>
+            <p id="toast-title" class="text-xs font-bold text-white"></p>
+            <p id="toast-msg" class="text-[11px] text-slate-400 mt-0.5"></p>
+        </div>
+    </div>
+
+    <!-- LÓGICA JAVASCRIPT DO DASHBOARD -->
+    <script>
+        // DATASET PADRÃO EXTRAÍDO INTEGRALMENTE E HIGIENIZADO ("Acompanhamento" alterado para "Ruptura Iminente")
+        const INITIAL_DATASET = [
+            { id: "1", data: "25/02/2026", item: "495015", fornecedor: "Icape", situacao: "Ruptura Iminente", motivo: "Atraso na importação e volume de pedidos especiais (Telk, Lion, Nuctech)", redmine: "#50032" },
+            { id: "2", data: "27/02/2026", item: "497059", fornecedor: "Icape", situacao: "Ruptura", motivo: "Atraso na importação e volume de pedidos especiais", redmine: "#59077" },
+            { id: "3", data: "10/03/2026", item: "300051", fornecedor: "Future", situacao: "Ruptura", motivo: "Atraso na importação e volume de pedidos especiais", redmine: "#58320" },
+            { id: "4", data: "10/03/2026", item: "954771", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na importação e volume de pedidos especiais", redmine: "#59315" },
+            { id: "5", data: "01/06/2026", item: "495006", fornecedor: "Icape", situacao: "Atenção", motivo: "Atraso do fornecedor", redmine: "#50813" },
+            { id: "6", data: "10/04/2026", item: "951081", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na importação e volume de pedidos especiais", redmine: "#60080" },
+            { id: "7", data: "16/04/2026", item: "711180", fornecedor: "Kung Long", situacao: "Ruptura Iminente", motivo: "Consumo acima da PV", redmine: "#50226" },
+            { id: "8", data: "16/04/2026", item: "711070", fornecedor: "Kung Long", situacao: "Ruptura", motivo: "Consumo acima da PV OC613153 omitiu porto, postergando a atracação em", redmine: "#60229" },
+            { id: "9", data: "17/04/2026", item: "038795", fornecedor: "Future", situacao: "Ruptura Iminente", motivo: "Atraso na importação (não alocado) e volume de pedidos especiais", redmine: "#00259" },
+            { id: "10", data: "22/04/2026", item: "753191", fornecedor: "Hongla", situacao: "Atenção", motivo: "Atraso na importação", redmine: "#50531" },
+            { id: "11", data: "27/04/2026", item: "294741", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na importação", redmine: "#60413" },
+            { id: "12", data: "07/05/2026", item: "404150", fornecedor: "Future", situacao: "Ruptura Iminente", motivo: "Future não tem estoque e volume de pedidos especiais", redmine: "#60637" },
+            { id: "13", data: "15/05/2026", item: "405001", fornecedor: "Weidmuller", situacao: "Ruptura Iminente", motivo: "Atraso do fornecedor", redmine: "#60850" },
+            { id: "14", data: "21/05/2026", item: "016017", fornecedor: "Future", situacao: "Atenção", motivo: "Dificuldade na compra, obsoleto.", redmine: "#61001" },
+            { id: "15", data: "22/05/2026", item: "490044", fornecedor: "Icape", situacao: "Atenção", motivo: "Atraso no embarque", redmine: "#61007" },
+            { id: "16", data: "25/05/2026", item: "410705", fornecedor: "Future", situacao: "Atenção", motivo: "Demanda de pedidos especiais e atraso fornecedor", redmine: "#61054" },
+            { id: "17", data: "28/05/2026", item: "062051", fornecedor: "Future", situacao: "Atenção", motivo: "Aumento de consumo Mini 4.1", redmine: "#61182" },
+            { id: "18", data: "28/05/2026", item: "062052", fornecedor: "Future", situacao: "Atenção", motivo: "Aumento de consumo Mini 4.1", redmine: "#61184" },
+            { id: "19", data: "28/05/2026", item: "062053", fornecedor: "Future", situacao: "Atenção", motivo: "Aumento de consumo Mini 4.1", redmine: "#61185" },
+            { id: "20", data: "29/05/2026", item: "892082", fornecedor: "Arrow", situacao: "Atenção", motivo: "Atraso fornecedor", redmine: "#61219" },
+            { id: "21", data: "18/06/2026", item: "490028", fornecedor: "Icape", situacao: "Ruptura", motivo: "Atraso fornecedor", redmine: "#61609" },
+            { id: "22", data: "18/06/2026", item: "495016", fornecedor: "Icape", situacao: "Atenção", motivo: "Atraso fornecedor", redmine: "#61615" },
+            { id: "23", data: "18/06/2026", item: "490026", fornecedor: "Icape", situacao: "Atenção", motivo: "Atraso fornecedor", redmine: "#61610" },
+            { id: "24", data: "18/06/2026", item: "492016", fornecedor: "Icape", situacao: "Atenção", motivo: "Atraso fornecedor", redmine: "#52613" },
+            { id: "25", data: "18/06/2026", item: "492022", fornecedor: "Icape", situacao: "Atenção", motivo: "Atraso fornecedor", redmine: "#61618" },
+            { id: "26", data: "18/06/2026", item: "495017", fornecedor: "Icape", situacao: "Atenção", motivo: "Atraso fornecedor", redmine: "#61619" },
+            { id: "27", data: "22/06/2026", item: "342515", fornecedor: "Global-Star", situacao: "Atenção", motivo: "Atraso fornecedor", redmine: "#61681" },
+            { id: "28", data: "23/06/2026", item: "002010", fornecedor: "Future", situacao: "Atenção", motivo: "Demora na compra da Future e volume de pedidos especiais", redmine: "#61715" },
+            { id: "29", data: "23/06/2026", item: "019545", fornecedor: "Future", situacao: "Ruptura Iminente", motivo: "Atraso na importação", redmine: "#61736" },
+            { id: "30", data: "23/06/2026", item: "50.80.000024", fornecedor: "Nilko", situacao: "Atenção", motivo: "Atraso fornecedor", redmine: "#61501" },
+            { id: "31", data: "23/06/2026", item: "261065", fornecedor: "TDK China", situacao: "Atenção", motivo: "Aumento de consumo Mini 4.1 e não comprado na TDK no mês de maio", redmine: "#61749" },
+            { id: "32", data: "26/06/2026", item: "079048", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61862" },
+            { id: "33", data: "26/06/2026", item: "097104", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61841" },
+            { id: "34", data: "26/04/2026", item: "353913", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#51842" },
+            { id: "35", data: "26/06/2026", item: "201065", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61843" },
+            { id: "36", data: "26/06/2026", item: "402225", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61844" },
+            { id: "37", data: "26/06/2026", item: "402286", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61845" },
+            { id: "38", data: "26/06/2026", item: "470083", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61846" },
+            { id: "39", data: "26/06/2026", item: "009112", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61847" },
+            { id: "40", data: "26/06/2026", item: "006106", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61848" },
+            { id: "41", data: "26/06/2026", item: "006110", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61850" },
+            { id: "42", data: "26/06/2026", item: "006111", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61850" },
+            { id: "43", data: "26/06/2026", item: "006303", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61852" },
+            { id: "44", data: "26/06/2026", item: "006310", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61853" },
+            { id: "45", data: "26/06/2026", item: "062054", fornecedor: "Future", font: "sans", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61854" },
+            { id: "46", data: "26/06/2026", item: "013208", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61856" },
+            { id: "47", data: "26/06/2026", item: "035219", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61857" },
+            { id: "48", data: "26/06/2026", item: "038022", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61860" },
+            { id: "49", data: "26/06/2026", item: "047408", fornecedor: "Future", situacao: "Atenção", motivo: "Atraso na compra de importação", redmine: "#61872" },
+            { id: "50", data: "30/06/2026", item: "50.00.000011", fornecedor: "Nilko", situacao: "Ruptura Iminente", motivo: "Pedidos anexo II e consumo acima.", redmine: "#61002" },
+            { id: "51", data: "30/06/2026", item: "50.80.000014", fornecedor: "Nilko", situacao: "Ruptura Iminente", motivo: "Divergência de estoque Almox (19 pçs) e atraso Nilko", redmine: "#61909" },
+            { id: "52", data: "30/06/2026", item: "711090", fornecedor: "Kung Long", situacao: "Atenção", motivo: "Demanda de pedidos especiais e atraso fornecedor", redmine: "#61920" },
+            { id: "53", data: "01/07/2026", item: "50.E0.000264", fornecedor: "Nilko", situacao: "Ruptura Iminente", motivo: "Atraso fornecedor", redmine: "#61523" },
+            { id: "54", data: "01/07/2026", item: "428812", fornecedor: "Kuoyulh", situacao: "Atenção", motivo: "Atraso Importação e volume de pedidos especiais", redmine: "#51959" },
+            { id: "55", data: "02/07/2026", item: "50.A0.000170", fornecedor: "Nilko", situacao: "Atenção", motivo: "Atraso fornecedor", redmine: "#61958" },
+            { id: "56", data: "02/07/2026", item: "750911", fornecedor: "Globefan", situacao: "Atenção", motivo: "Volume alto de pedidos especiais", redmine: "#61082" },
+            { id: "57", data: "03/07/2026", item: "50.00.000014", fornecedor: "Nilko", situacao: "Ruptura Iminente", motivo: "Atraso fornecedor", redmine: "#61887" }
+        ];
+
+        // Estado do Aplicativo
+        let materials = [];
+        let isTvModeActive = false;
+        let tvScrollInterval = null;
+        let currentTvSpeed = 'medio'; // 'lento', 'medio', 'rapido'
+        let tvDirection = 1; // 1 = descendo, -1 = subindo
+
+        // Estado de Ordenação
+        let currentSortColumn = null;
+        let currentSortDirection = 'asc'; // 'asc' ou 'desc'
+
+        // Mapeamento de Peso de Situação para Ordenação por Gravidade
+        const SITUACAO_PRIORIDADE_RANK = {
+            'Ruptura': 1,
+            'Ruptura Iminente': 2,
+            'Atenção': 3
+        };
+
+        // Dicionários para velocidades em milissegundos
+        const SPEED_SETTINGS = {
+            'lento': 40,
+            'medio': 20,
+            'rapido': 8
+        };
+
+        // INICIALIZAÇÃO
+        window.addEventListener('DOMContentLoaded', () => {
+            initApp();
+            startLiveClock();
+        });
+
+        // Configuração inicial e carregamento do local storage
+        function initApp() {
+            const savedData = localStorage.getItem('materials_data_2026');
+            if (savedData) {
+                try {
+                    materials = JSON.parse(savedData);
+                    // Atualização automática de qualquer "Acompanhamento" remanescente para "Ruptura Iminente"
+                    let updated = false;
+                    materials.forEach(m => {
+                        if (m.situacao === 'Acompanhamento' || m.situacao === 'Em Acompanhamento') {
+                            m.situacao = 'Ruptura Iminente';
+                            updated = true;
+                        }
+                    });
+                    if (updated) saveToLocalStorage();
+                } catch(e) {
+                    materials = [...INITIAL_DATASET];
+                }
+            } else {
+                materials = [...INITIAL_DATASET];
+                saveToLocalStorage();
+            }
+
+            populateFornecedorFilters();
+            applyFiltersAndRender();
+        }
+
+        // Salvar dados atuais
+        function saveToLocalStorage() {
+            localStorage.setItem('materials_data_2026', JSON.stringify(materials));
+        }
+
+        // Relógio em tempo real
+        function startLiveClock() {
+            const clockEl = document.getElementById('live-clock');
+            const dateEl = document.getElementById('live-date');
+            
+            setInterval(() => {
+                const now = new Date();
+                clockEl.textContent = now.toLocaleTimeString('pt-PT');
+                
+                // Formata data brasileira/portuguesa
+                const options = { day: '2-digit', month: '2-digit', year: 'numeric' };
+                dateEl.textContent = now.toLocaleDateString('pt-PT', options);
+            }, 1000);
+        }
+
+        // Preencher seletores de fornecedores dinamicamente (filtro principal e filtro de coluna)
+        function populateFornecedorFilters() {
+            const globalSelect = document.getElementById('filter-fornecedor');
+            const columnSelect = document.getElementById('col-filter-fornecedor');
+            
+            // Remove duplicados e ordena alfabeticamente
+            const fornecedores = [...new Set(materials.map(m => m.fornecedor))].sort();
+            
+            // Limpa as opções exceto as padrões
+            globalSelect.innerHTML = '<option value="todos">Todos os Fornecedores</option>';
+            columnSelect.innerHTML = '<option value="todos">Todos</option>';
+            
+            fornecedores.forEach(f => {
+                const opt1 = document.createElement('option');
+                opt1.value = f;
+                opt1.textContent = f;
+                globalSelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = f;
+                opt2.textContent = f;
+                columnSelect.appendChild(opt2);
+            });
+        }
+
+        // CONTROLADOR DE EXPOSIÇÃO / EXPANSÃO DE FILTROS DE COLUNA
+        function toggleColumnFiltersPanel() {
+            const row = document.getElementById('column-filter-row');
+            const btn = document.getElementById('btn-toggle-col-filters');
+            
+            row.classList.toggle('hidden');
+            
+            if (row.classList.contains('hidden')) {
+                btn.className = "bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 flex items-center gap-2 transition whitespace-nowrap";
+            } else {
+                btn.className = "bg-indigo-900/60 hover:bg-indigo-900/80 text-indigo-200 px-3 py-2 rounded-xl text-xs font-semibold border border-indigo-700 flex items-center gap-2 transition whitespace-nowrap";
+            }
+        }
+
+        // SINCRONIZAÇÃO ENTRE FILTROS GERAIS E FILTROS DE COLUNA
+        function syncAndApplyFilters(type, value) {
+            if (type === 'situacao') {
+                document.getElementById('col-filter-situacao').value = value;
+            } else if (type === 'col-situacao') {
+                const mappedVal = value === 'todos' ? 'todos' : value;
+                document.getElementById('filter-situacao').value = mappedVal;
+            } else if (type === 'fornecedor') {
+                document.getElementById('col-filter-fornecedor').value = value;
+            } else if (type === 'col-fornecedor') {
+                document.getElementById('filter-fornecedor').value = value;
+            }
+            applyFiltersAndRender();
+        }
+
+        // GESTÃO DO SELETOR DE ORDENAÇÃO EXPLICITO
+        function handleSortSelectChange(value) {
+            if (value === 'default') {
+                currentSortColumn = null;
+                currentSortDirection = 'asc';
+            } else {
+                const parts = value.split('-');
+                currentSortColumn = parts[0];
+                currentSortDirection = parts[1];
+            }
+            updateSortHeadersUI();
+            applyFiltersAndRender();
+        }
+
+        // LIMPAR TODOS OS FILTROS
+        function clearAllFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('filter-situacao').value = 'todos';
+            document.getElementById('filter-fornecedor').value = 'todos';
+            document.getElementById('sort-select').value = 'default';
+            
+            currentSortColumn = null;
+            currentSortDirection = 'asc';
+            
+            document.getElementById('col-filter-data').value = '';
+            document.getElementById('col-filter-item').value = '';
+            document.getElementById('col-filter-fornecedor').value = 'todos';
+            document.getElementById('col-filter-situacao').value = 'todos';
+            document.getElementById('col-filter-motivo').value = '';
+            document.getElementById('col-filter-redmine').value = '';
+            
+            updateSortHeadersUI();
+            applyFiltersAndRender();
+            showToast("Filtros Limpos", "Todos os parâmetros de pesquisa foram repostos.", "info");
+        }
+
+        // PARSER DE DATAS DD/MM/YYYY PARA COMPARAÇÃO / ORDENAÇÃO
+        function parseDate(dateStr) {
+            const parts = dateStr.split('/');
+            if (parts.length === 3) {
+                return new Date(parts[2], parts[1] - 1, parts[0]);
+            }
+            return new Date(0);
+        }
+
+        // ALTERAR ORDENAÇÃO AO CLICAR NO HEADER DA TABELA
+        function sortBy(column) {
+            if (currentSortColumn === column) {
+                currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSortColumn = column;
+                currentSortDirection = 'asc';
+            }
+
+            // Sincronizar o dropdown de ordenação superior
+            const sortSelect = document.getElementById('sort-select');
+            if (sortSelect) {
+                sortSelect.value = `${column}-${currentSortDirection}`;
+            }
+
+            updateSortHeadersUI();
+            applyFiltersAndRender();
+        }
+
+        // ATUALIZAR ICONES NOS HEADERS DE ACORDO COM A ORDENAÇÃO ATIVA
+        function updateSortHeadersUI() {
+            const columnsList = ['data', 'item', 'fornecedor', 'situacao', 'motivo', 'redmine'];
+            columnsList.forEach(col => {
+                const iconSpan = document.getElementById(`sort-icon-${col}`);
+                if (!iconSpan) return;
+                if (col === currentSortColumn) {
+                    iconSpan.className = "text-indigo-400";
+                    iconSpan.innerHTML = currentSortDirection === 'asc' 
+                        ? `<i class="fa-solid fa-sort-up text-[11px]"></i>` 
+                        : `<i class="fa-solid fa-sort-down text-[11px]"></i>`;
+                } else {
+                    iconSpan.className = "text-slate-600";
+                    iconSpan.innerHTML = `<i class="fa-solid fa-sort text-[10px]"></i>`;
+                }
+            });
+        }
+
+        // FILTRAGEM, ORDENAÇÃO E RENDERIZAÇÃO PRINCIPAL
+        function applyFiltersAndRender() {
+            // 1. Inputs Globais
+            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+            const filterSituacao = document.getElementById('filter-situacao').value;
+            const filterFornecedor = document.getElementById('filter-fornecedor').value;
+
+            // 2. Inputs Específicos por Coluna
+            const colData = document.getElementById('col-filter-data').value.toLowerCase().trim();
+            const colItem = document.getElementById('col-filter-item').value.toLowerCase().trim();
+            const colFornecedor = document.getElementById('col-filter-fornecedor').value;
+            const colSituacao = document.getElementById('col-filter-situacao').value;
+            const colMotivo = document.getElementById('col-filter-motivo').value.toLowerCase().trim();
+            const colRedmine = document.getElementById('col-filter-redmine').value.toLowerCase().trim();
+
+            // Verificar se existem filtros de coluna ou busca geral ativos
+            let activeColFiltersCount = 0;
+            if (colData) activeColFiltersCount++;
+            if (colItem) activeColFiltersCount++;
+            if (colFornecedor !== 'todos') activeColFiltersCount++;
+            if (colSituacao !== 'todos') activeColFiltersCount++;
+            if (colMotivo) activeColFiltersCount++;
+            if (colRedmine) activeColFiltersCount++;
+
+            const badge = document.getElementById('active-filters-count');
+            const clearBtn = document.getElementById('btn-clear-filters');
+            
+            if (activeColFiltersCount > 0 || searchQuery || currentSortColumn !== null) {
+                clearBtn.classList.remove('hidden');
+                if (activeColFiltersCount > 0) {
+                    badge.textContent = activeColFiltersCount;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            } else {
+                clearBtn.classList.add('hidden');
+                badge.classList.add('hidden');
+            }
+
+            // 3. Aplicação Múltipla dos Filtros
+            let filtered = materials.filter(item => {
+                // Filtro de Busca Global
+                const matchesSearch = searchQuery === '' || 
+                                      item.item.toLowerCase().includes(searchQuery) || 
+                                      item.fornecedor.toLowerCase().includes(searchQuery) ||
+                                      item.motivo.toLowerCase().includes(searchQuery) ||
+                                      item.redmine.toLowerCase().includes(searchQuery);
+
+                // Filtros de Escopo Global/Sincronizados
+                const matchesSituacao = filterSituacao === 'todos' || item.situacao === filterSituacao;
+                const matchesFornecedor = filterFornecedor === 'todos' || item.fornecedor === filterFornecedor;
+
+                // Filtros Inline de Coluna Específicos
+                const matchesColData = colData === '' || item.data.toLowerCase().includes(colData);
+                const matchesColItem = colItem === '' || item.item.toLowerCase().includes(colItem);
+                const matchesColFornecedor = colFornecedor === 'todos' || item.fornecedor === colFornecedor;
+                const matchesColSituacao = colSituacao === 'todos' || item.situacao === colSituacao;
+                const matchesColMotivo = colMotivo === '' || item.motivo.toLowerCase().includes(colMotivo);
+                const matchesColRedmine = colRedmine === '' || item.redmine.toLowerCase().includes(colRedmine);
+
+                return matchesSearch && matchesSituacao && matchesFornecedor &&
+                       matchesColData && matchesColItem && matchesColFornecedor && 
+                       matchesColSituacao && matchesColMotivo && matchesColRedmine;
+            });
+
+            // 4. Ordenação Ativa Inteligente
+            if (currentSortColumn) {
+                filtered.sort((a, b) => {
+                    let valA = a[currentSortColumn];
+                    let valB = b[currentSortColumn];
+
+                    // Ordenação Especial por Gravidade de Situação
+                    if (currentSortColumn === 'situacao') {
+                        const rankA = SITUACAO_PRIORIDADE_RANK[a.situacao] || 99;
+                        const rankB = SITUACAO_PRIORIDADE_RANK[b.situacao] || 99;
+                        return currentSortDirection === 'asc' ? rankA - rankB : rankB - rankA;
+                    }
+
+                    // Tratamento específico para datas limites
+                    if (currentSortColumn === 'data') {
+                        valA = parseDate(valA).getTime();
+                        valB = parseDate(valB).getTime();
+                    } else {
+                        valA = valA.toString().toLowerCase();
+                        valB = valB.toString().toLowerCase();
+                    }
+
+                    if (valA < valB) return currentSortDirection === 'asc' ? -1 : 1;
+                    if (valA > valB) return currentSortDirection === 'asc' ? 1 : -1;
+                    return 0;
+                });
+            }
+
+            // Re-renderizar métricas globais de topo baseadas no dataset completo
+            updateKPIs();
+
+            // Renderizar as linhas da tabela filtradas
+            const tbody = document.getElementById('materials-table-body');
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-slate-500">
+                            <i class="fa-solid fa-box-open text-4xl mb-3 block"></i>
+                            Nenhum registo de material crítico corresponde aos filtros aplicados.
+                        </td>
+                    </tr>
+                `;
+                document.getElementById('item-count-display').textContent = `Nenhum registo encontrado`;
+                return;
+            }
+
+            // Exibir contagem de itens ativos/filtrados
+            document.getElementById('item-count-display').textContent = `Mostrando ${filtered.length} de ${materials.length} registos`;
+
+            filtered.forEach(m => {
+                const tr = document.createElement('tr');
+                tr.className = `border-b border-slate-800/50 hover:bg-slate-900/30 transition duration-150 group/row divide-x divide-slate-800/30`;
+                
+                // Configuração das cores de badges
+                let badgeClass = '';
+                let dotClass = '';
+
+                if (m.situacao === 'Ruptura') {
+                    badgeClass = 'bg-red-950/40 text-red-400 border border-red-500/30 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs glow-ruptura-badge font-bold';
+                    dotClass = 'h-2 w-2 rounded-full bg-red-500 animate-ping';
+                } else if (m.situacao === 'Ruptura Iminente') {
+                    badgeClass = 'bg-orange-950/40 text-orange-400 border border-orange-500/30 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs glow-iminente-badge font-bold';
+                    dotClass = 'h-2 w-2 rounded-full bg-orange-500 animate-pulse';
+                } else if (m.situacao === 'Atenção') {
+                    badgeClass = 'bg-amber-950/40 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs glow-atencao-badge font-bold';
+                    dotClass = 'h-2 w-2 rounded-full bg-amber-500';
+                } else {
+                    // Fallback de proteção
+                    m.situacao = 'Ruptura Iminente';
+                    badgeClass = 'bg-orange-950/40 text-orange-400 border border-orange-500/30 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs glow-iminente-badge font-bold';
+                    dotClass = 'h-2 w-2 rounded-full bg-orange-500 animate-pulse';
+                }
+
+                tr.innerHTML = `
+                    <td class="px-4 py-4 font-medium text-slate-300 font-mono text-xs whitespace-nowrap">${m.data}</td>
+                    <td class="px-4 py-4 text-white font-bold tracking-wider font-mono text-xs">${m.item}</td>
+                    <td class="px-4 py-4 text-slate-300 font-semibold whitespace-nowrap"><i class="fa-solid fa-truck-ramp-box text-[10px] text-slate-500 mr-1.5"></i>${m.fornecedor}</td>
+                    <td class="px-4 py-4 text-center">
+                        <span class="${badgeClass}">
+                            <span class="${dotClass}"></span>
+                            ${m.situacao}
+                        </span>
+                    </td>
+                    <td class="px-4 py-4 text-slate-400 font-medium leading-relaxed max-w-sm truncate group-hover/row:whitespace-normal group-hover/row:overflow-visible transition-all">${m.motivo}</td>
+                    <td class="px-4 py-4 text-center">
+                        <span class="font-mono text-xs font-bold text-slate-400 bg-slate-950 border border-slate-800 px-2 py-1 rounded">
+                            ${m.redmine ? m.redmine : 'N/A'}
+                        </span>
+                    </td>
+                    <td class="px-4 py-4 text-right actions-column">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button onclick="editMaterial('${m.id}')" class="text-slate-400 hover:text-indigo-400 p-1.5 hover:bg-slate-800 rounded transition" title="Editar item">
+                                <i class="fa-regular fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="deleteMaterial('${m.id}')" class="text-slate-400 hover:text-red-500 p-1.5 hover:bg-slate-800 rounded transition" title="Excluir item">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ATUALIZAÇÃO DOS INDICADORES KPIs (INCLUINDO ROSCAS DE PROGRESSO E PORCENTAGENS)
+        function updateKPIs() {
+            const total = materials.length;
+            const ruptura = materials.filter(m => m.situacao === 'Ruptura').length;
+            const iminente = materials.filter(m => m.situacao === 'Ruptura Iminente').length;
+            const atencao = materials.filter(m => m.situacao === 'Atenção').length;
+
+            const kpiTotal = document.getElementById('kpi-total');
+            const kpiRuptura = document.getElementById('kpi-ruptura');
+            const kpiIminente = document.getElementById('kpi-iminente');
+            const kpiAtencao = document.getElementById('kpi-atencao');
+
+            if (kpiTotal) kpiTotal.textContent = total;
+            if (kpiRuptura) kpiRuptura.textContent = ruptura;
+            if (kpiIminente) kpiIminente.textContent = iminente;
+            if (kpiAtencao) kpiAtencao.textContent = atencao;
+
+            // Calcular porcentagens em relação ao total
+            const pctRuptura = total > 0 ? Math.round((ruptura / total) * 100) : 0;
+            const pctIminente = total > 0 ? Math.round((iminente / total) * 100) : 0;
+            const pctAtencao = total > 0 ? Math.round((atencao / total) * 100) : 0;
+
+            // Atualização dos gráficos de rosca SVG (Comprimento da circunferência de raio 18 = 113)
+            const updateCirc = (circleId, pctTextId, pct) => {
+                const circle = document.getElementById(circleId);
+                const text = document.getElementById(pctTextId);
+                if (circle) {
+                    const offset = 113 - (113 * pct / 100);
+                    circle.style.strokeDashoffset = offset;
+                }
+                if (text) {
+                    text.textContent = `${pct}%`;
+                }
+            };
+
+            updateCirc('ruptura-circle', 'ruptura-pct', pctRuptura);
+            updateCirc('iminente-circle', 'iminente-pct', pctIminente);
+            updateCirc('atencao-circle', 'atencao-pct', pctAtencao);
+
+            // Encontrar o maior fornecedor com gargalo (soma de Ruptura, Ruptura Iminente e Atenção)
+            const problemMap = {};
+            materials.forEach(m => {
+                if (m.situacao === 'Ruptura' || m.situacao === 'Ruptura Iminente' || m.situacao === 'Atenção') {
+                    problemMap[m.fornecedor] = (problemMap[m.fornecedor] || 0) + 1;
+                }
+            });
+
+            let topFornecedor = 'Nenhum';
+            let maxCount = 0;
+
+            for (const [fornecedor, count] of Object.entries(problemMap)) {
+                if (count > maxCount) {
+                    maxCount = count;
+                    topFornecedor = fornecedor;
+                }
+            }
+
+            const kpiGargalo = document.getElementById('kpi-gargalo');
+            if (kpiGargalo) kpiGargalo.textContent = topFornecedor;
+
+            const totalProblems = ruptura + iminente + atencao;
+            const pctGargalo = totalProblems > 0 ? Math.round((maxCount / totalProblems) * 100) : 0;
+
+            const kpiGargaloSub = document.getElementById('kpi-gargalo-sub');
+            if (kpiGargaloSub) {
+                kpiGargaloSub.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${maxCount} ocorrências`;
+            }
+
+            const gargaloBar = document.getElementById('gargalo-bar');
+            if (gargaloBar) {
+                gargaloBar.style.width = `${pctGargalo}%`;
+            }
+            
+            const gargaloPct = document.getElementById('gargalo-pct');
+            if (gargaloPct) {
+                gargaloPct.textContent = `${pctGargalo}%`;
+            }
+        }
+
+        // GERENCIAMENTO DO NOVO MODO TV (VISUALIZAÇÃO DIVIDIDA MULTIPAINEL ESTILO DASHBOARD)
+        function toggleTvMode() {
+            isTvModeActive = !isTvModeActive;
+            const body = document.body;
+            const main = document.querySelector('main');
+            const metrics = document.getElementById('metrics-panel');
+            const filters = document.getElementById('filters-panel');
+            const tableContainer = document.querySelector('section.overflow-hidden');
+            const scrollContainer = document.getElementById('table-scroll-container');
+            const tvBtn = document.getElementById('tv-btn');
+            const tvIcon = document.getElementById('tv-icon');
+            const tvBtnText = document.getElementById('tv-btn-text');
+            const tvIndicator = document.getElementById('tv-status-indicator');
+
+            if (isTvModeActive) {
+                // Congelar rolagem do body principal para evitar scroll duplo
+                body.classList.add('lg:h-screen', 'lg:overflow-hidden');
+
+                // Redesenhar main de um layout de coluna simples para GRID 12 colunas focado na TV
+                main.classList.remove('flex-col', 'gap-6');
+                main.classList.add('lg:grid', 'lg:grid-cols-12', 'lg:gap-6', 'lg:h-[calc(100vh-140px)]', 'lg:overflow-hidden');
+
+                // Painel de Métricas (Esquerda - 4 colunas) - Vira pilha de cards vertical exata sem scroll
+                metrics.className = "lg:col-span-4 lg:grid lg:grid-rows-5 lg:gap-4 lg:h-full w-full transition-all duration-500";
+                
+                // Ocultar barra de filtros para maximizar espaço da tabela na TV
+                filters.classList.add('hidden');
+
+                // Tabela de Acompanhamento (Direita - 8 colunas) - Preenche toda a altura restante
+                tableContainer.className = "bg-slate-900/40 border border-slate-800 rounded-2xl shadow-xl overflow-hidden flex flex-col lg:col-span-8 lg:h-full transition-all duration-300";
+                
+                // Redimensionar container interno de scroll da tabela
+                scrollContainer.className = "overflow-y-auto flex-1 lg:h-[calc(100vh-240px)] transition-all duration-300";
+
+                // Alterar botões de controle
+                tvBtn.className = "bg-rose-950/60 text-rose-300 border border-rose-700/60 px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 shadow-inner transition-all duration-150";
+                tvIcon.className = "fa-solid fa-tv text-rose-400 animate-pulse";
+                tvBtnText.textContent = "Sair TV";
+                tvIndicator.classList.remove('hidden');
+
+                // Ocultar colunas de ações interativas (TV é apenas exibição)
+                document.querySelectorAll('.actions-column').forEach(el => el.classList.add('hidden'));
+
+                startTvScroll();
+                showToast("Modo TV Dashboard Ativado", "Visualização dividida com medidores de progresso ativa.", "success");
+            } else {
+                // Restaurar interface padrão do administrador
+                body.classList.remove('lg:h-screen', 'lg:overflow-hidden');
+
+                main.classList.add('flex-col', 'gap-6');
+                main.classList.remove('lg:grid', 'lg:grid-cols-12', 'lg:gap-6', 'lg:h-[calc(100vh-140px)]', 'lg:overflow-hidden');
+
+                // Painel de Métricas volta à linha de topo padrão de 5 colunas
+                metrics.className = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 transition-all duration-500";
+
+                filters.classList.remove('hidden');
+
+                tableContainer.className = "bg-slate-900/40 border border-slate-800 rounded-2xl shadow-xl overflow-hidden flex flex-col flex-1 relative min-h-[400px] transition-all duration-300";
+                scrollContainer.className = "overflow-y-auto flex-1 max-h-[calc(100vh-420px)] transition-all duration-300";
+
+                tvBtn.className = "bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white px-3.5 py-2 rounded-lg text-sm font-semibold border border-slate-700 flex items-center gap-2 shadow-sm transition-all duration-150";
+                tvIcon.className = "fa-solid fa-tv text-amber-500";
+                tvBtnText.textContent = "Modo TV";
+                tvIndicator.classList.add('hidden');
+
+                // Revelar colunas de ação e botões interativos
+                document.querySelectorAll('.actions-column').forEach(el => el.classList.remove('hidden'));
+
+                stopTvScroll();
+                showToast("Modo TV Desativado", "Layout padrão de edição restaurado.", "info");
+            }
+
+            // Forçar re-renderização completa para aplicar classes de layout corretas
+            applyFiltersAndRender();
+        }
+
+        // Inicia rolagem suave infinita
+        function startTvScroll() {
+            stopTvScroll(); // Garantia de exclusividade
+            const container = document.getElementById('table-scroll-container');
+            
+            // Variável de controle interna para dar pausas suaves
+            let pauseCounter = 0;
+
+            tvScrollInterval = setInterval(() => {
+                if (pauseCounter > 0) {
+                    pauseCounter--;
+                    return;
+                }
+
+                const currentScroll = container.scrollTop;
+                const maxScroll = container.scrollHeight - container.clientHeight;
+
+                // Se houver overflow e pudermos rolar
+                if (maxScroll > 0) {
+                    // Direção descendo
+                    if (tvDirection === 1) {
+                        container.scrollTop += 1;
+                        if (container.scrollTop >= maxScroll) {
+                            tvDirection = -1; // inverte sentido
+                            pauseCounter = 120; // pausa 2.5 segundos no fim antes de subir
+                        }
+                    } 
+                    // Direção subindo (rapidamente de volta ao topo ou rolando devagar)
+                    else {
+                        container.scrollTop -= 4; // sobe mais rápido que desce para reiniciar
+                        if (container.scrollTop <= 0) {
+                            tvDirection = 1; // inverte sentido
+                            pauseCounter = 80; // pausa no topo por 1.6 segundos
+                        }
+                    }
+                }
+            }, SPEED_SETTINGS[currentTvSpeed]);
+        }
+
+        function stopTvScroll() {
+            if (tvScrollInterval) {
+                clearInterval(tvScrollInterval);
+                tvScrollInterval = null;
+            }
+        }
+
+        function setTvSpeed(speed) {
+            currentTvSpeed = speed;
+            // Atualiza visual dos botões
+            ['lento', 'medio', 'rapido'].forEach(s => {
+                const btn = document.getElementById(`speed-${s}`);
+                if (s === speed) {
+                    btn.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-900/50 text-indigo-200 border border-indigo-700 transition";
+                } else {
+                    btn.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400 hover:bg-slate-700 transition";
+                }
+            });
+
+            // Se a TV estiver ativa, reinicia scroll com o novo intervalo
+            if (isTvModeActive) {
+                startTvScroll();
+            }
+        }
+
+        // SISTEMA DE FORMULÁRIO (ADD / EDIT)
+        function openModal(editId = null) {
+            const modal = document.getElementById('material-modal');
+            const title = document.getElementById('modal-title');
+            const form = document.getElementById('material-form');
+            form.reset();
+
+            if (editId) {
+                const itemToEdit = materials.find(m => m.id === editId);
+                if (itemToEdit) {
+                    title.innerHTML = `<i class="fa-solid fa-pen-to-square text-indigo-400"></i> Editar Registo Crítico`;
+                    document.getElementById('edit-id').value = itemToEdit.id;
+                    document.getElementById('form-data').value = itemToEdit.data;
+                    document.getElementById('form-item').value = itemToEdit.item;
+                    document.getElementById('form-fornecedor').value = itemToEdit.fornecedor;
+                    document.getElementById('form-situacao').value = itemToEdit.situacao;
+                    document.getElementById('form-motivo').value = itemToEdit.motivo;
+                    document.getElementById('form-redmine').value = itemToEdit.redmine;
+                }
+            } else {
+                title.innerHTML = `<i class="fa-solid fa-plus text-emerald-400"></i> Adicionar Novo Registo Crítico`;
+                document.getElementById('edit-id').value = '';
+                
+                // Auto-preencher a data com o dia de hoje formatado
+                const now = new Date();
+                const todayFormatted = now.toLocaleDateString('pt-PT');
+                document.getElementById('form-data').value = todayFormatted;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('material-modal').classList.add('hidden');
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('edit-id').value;
+            const data = document.getElementById('form-data').value.trim();
+            const item = document.getElementById('form-item').value.trim();
+            const fornecedor = document.getElementById('form-fornecedor').value.trim();
+            const situacao = document.getElementById('form-situacao').value;
+            const motivo = document.getElementById('form-motivo').value.trim();
+            let redmine = document.getElementById('form-redmine').value.trim();
+
+            if (redmine && !redmine.startsWith('#')) {
+                redmine = '#' + redmine;
+            }
+
+            if (id) {
+                // Editar item existente
+                const idx = materials.findIndex(m => m.id === id);
+                if (idx !== -1) {
+                    materials[idx] = { id, data, item, fornecedor, situacao, motivo, redmine };
+                    showToast("Registo Atualizado", `Código ${item} atualizado com sucesso.`, "success");
+                }
+            } else {
+                // Inserir no topo (melhor para visualização imediata)
+                const newId = Date.now().toString();
+                materials.unshift({ id: newId, data, item, fornecedor, situacao, motivo, redmine });
+                showToast("Sucesso no Cadastro", `Novo item crítico ${item} adicionado.`, "success");
+            }
+
+            saveToLocalStorage();
+            populateFornecedorFilters();
+            applyFiltersAndRender();
+            closeModal();
+        }
+
+        function editMaterial(id) {
+            openModal(id);
+        }
+
+        function deleteMaterial(id) {
+            const itemToDelete = materials.find(m => m.id === id);
+            if (!itemToDelete) return;
+
+            const confirmed = window.confirm(`Deseja realmente remover o monitoramento do item ${itemToDelete.item}?`);
+            if (confirmed) {
+                materials = materials.filter(m => m.id !== id);
+                saveToLocalStorage();
+                populateFornecedorFilters();
+                applyFiltersAndRender();
+                showToast("Registo Removido", `O item ${itemToDelete.item} foi retirado do monitoramento.`, "info");
+            }
+        }
+
+        // DROPDOWN E EXPORTAÇÕES/IMPORTAÇÕES
+        function toggleSettingsDropdown() {
+            const dropdown = document.getElementById('settings-dropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        // Fechar dropdown ao clicar fora
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('settings-dropdown');
+            const target = e.target;
+            if (!target.closest('#settings-dropdown') && !target.closest('button[onclick="toggleSettingsDropdown()"]')) {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        function resetToDefaultData() {
+            const confirmed = window.confirm("Deseja realmente resetar todos os dados e voltar para a tabela original do PDF de 2026?");
+            if (confirmed) {
+                materials = [...INITIAL_DATASET];
+                saveToLocalStorage();
+                populateFornecedorFilters();
+                applyFiltersAndRender();
+                showToast("Dataset Resetado", "Tabela restaurada para o padrão do PDF.", "info");
+            }
+        }
+
+        // Exportar como JSON
+        function exportData() {
+            const dataStr = JSON.stringify(materials, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Acompanhamento_Materiais_Criticos_2026_${Date.now()}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast("Dados Exportados", "Arquivo de backup JSON gerado.", "success");
+        }
+
+        // Importar JSON
+        function triggerImport() {
+            document.getElementById('import-file-input').click();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        materials = imported;
+                        // Forçar atualização do status legado ao carregar backup antigo
+                        materials.forEach(m => {
+                            if (m.situacao === 'Acompanhamento' || m.situacao === 'Em Acompanhamento') {
+                                m.situacao = 'Ruptura Iminente';
+                            }
+                        });
+                        saveToLocalStorage();
+                        populateFornecedorFilters();
+                        applyFiltersAndRender();
+                        showToast("Dados Importados", `${imported.length} itens críticos carregados com sucesso.`, "success");
+                    } else {
+                        showToast("Erro na Importação", "Formato de arquivo JSON inválido.", "error");
+                    }
+                } catch (err) {
+                    showToast("Erro de Leitura", "Não foi possível processar o arquivo.", "error");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; // reseta input
+        }
+
+        // Exportar para Excel / CSV
+        function exportCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF"; // BOM para acentos corretos no Excel
+            csvContent += "Data Limit,Item Code,Fornecedor,Situacao,Motivo,Redmine\n";
+
+            materials.forEach(m => {
+                const row = [
+                    `"${m.data}"`,
+                    `"${m.item}"`,
+                    `"${m.fornecedor}"`,
+                    `"${m.situacao}"`,
+                    `"${m.motivo.replace(/"/g, '""')}"`, // escape quotes
+                    `"${m.redmine || 'N/A'}"`
+                ].join(",");
+                csvContent += row + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Materiais_Criticos_Painel_2026_${Date.now()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("CSV Exportado", "Pronto para visualização no Excel ou Sheets.", "success");
+        }
+
+        // TOAST NOTIFICATIONS SISTEMA
+        function showToast(title, message, type = "success") {
+            const toast = document.getElementById('toast');
+            const tIcon = document.getElementById('toast-icon');
+            const tTitle = document.getElementById('toast-title');
+            const tMsg = document.getElementById('toast-msg');
+
+            // Configurar ícone e cores
+            if (type === "success") {
+                tIcon.className = "h-8 w-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-lg";
+                tIcon.innerHTML = `<i class="fa-solid fa-circle-check"></i>`;
+            } else if (type === "error") {
+                tIcon.className = "h-8 w-8 rounded-lg bg-red-500/10 text-red-500 flex items-center justify-center text-lg";
+                tIcon.innerHTML = `<i class="fa-solid fa-circle-xmark"></i>`;
+            } else {
+                tIcon.className = "h-8 w-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-lg";
+                tIcon.innerHTML = `<i class="fa-solid fa-circle-info"></i>`;
+            }
+
+            tTitle.textContent = title;
+            tMsg.textContent = message;
+
+            // Mostrar toast com efeito fade-in
+            toast.classList.remove('hidden', 'translate-y-10', 'opacity-0');
+            toast.classList.add('flex', 'translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                // Esconder toast
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-10', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
